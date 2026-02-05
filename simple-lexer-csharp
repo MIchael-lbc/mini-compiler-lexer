@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+
+class Program
+{
+    // Token representation
+    class Token
+    {
+        public string Type { get; set; }  // ReservedWord, Symbol, Operator, Number, Identifier
+        public string Value { get; set; }
+
+        public Token(string t, string v)
+        {
+            Type = t;
+            Value = v;
+        }
+
+        public override string ToString()
+        {
+            return $"{Value} --> {Type}";
+        }
+    }
+
+    class Lexer
+    {
+        private static readonly string[] reservedWords = { "for", "int" };
+        private static readonly char[] symbols = { '{', '}', '(', ')', ';' };
+        private static readonly string[] operators = { "++", "--", "+=", "-=", "<=", ">=", "==", "!=", "+", "-", "*", "/", "=", "<", ">" };
+
+        public List<Token> Tokenize(string input)
+        {
+            var tokens = new List<Token>();
+            int pos = 0;
+
+            while (pos < input.Length)
+            {
+                char c = input[pos];
+
+                if (char.IsWhiteSpace(c))
+                {
+                    pos++;
+                    continue;
+                }
+
+                // Symbols
+                if (Array.Exists(symbols, s => s == c))
+                {
+                    tokens.Add(new Token("Symbol", c.ToString()));
+                    pos++;
+                    continue;
+                }
+
+                // Operators (multi-char first)
+                bool opFound = false;
+                foreach (var op in operators)
+                {
+                    if (pos + op.Length <= input.Length && input.Substring(i, op.Length) == op)
+                    {
+                        tokens.Add(new Token("Operator", op));
+                        pos += op.Length;
+                        opFound = true;
+                        break;
+                    }
+                }
+                if (opFound) continue;
+
+                // Numbers
+                if (char.IsDigit(c))
+                {
+                    int start = pos;
+                    while (pos < input.Length && char.IsDigit(input[pos]))
+                        pos++;
+                    string num = input.Substring(start, pos - start);
+                    tokens.Add(new Token("Number", num));
+                    continue;
+                }
+
+                // Identifiers / reserved words
+                if (char.IsLetter(c) || c == '_')
+                {
+                    int start = pos;
+                    while (pos < input.Length && (char.IsLetterOrDigit(input[pos]) || input[pos] == '_'))
+                        pos++;
+                    string word = input.Substring(start, pos - start);
+                    if (Array.Exists(reservedWords, w => w == word))
+                        tokens.Add(new Token("ReservedWord", word));
+                    else
+                        tokens.Add(new Token("Identifier", word));
+                    continue;
+                }
+
+                // Unknown character
+                throw new Exception($"Unexpected character '{c}' at position {i}");
+            }
+
+            return tokens;
+        }
+    }
+
+    static void Main()
+    {
+        Console.WriteLine("Enter a C-style for-loop line (single or multiple lines):");
+        string input = "";
+        string line;
+        while ((line = Console.ReadLine()) != null)
+        {
+            input += line + "\n";
+            if (line.Trim() == "}") break; // simple termination for demo
+        }
+
+        var lexer = new Lexer();
+        List<Token> tokens;
+        try
+        {
+            tokens = lexer.Tokenize(input);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Lexer error: " + ex.Message);
+            return;
+        }
+
+        Console.WriteLine("\nTokens:");
+        foreach (var t in tokens)
+            Console.WriteLine(t);
+    }
+}
+
